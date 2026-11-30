@@ -179,9 +179,13 @@ for MODEL_FILE in kevin.obj kevin.mtl kevin_texture.png; do
     fi
 done
 
+# Aggiorna la data del bundle così il Finder rilegge subito l'icona (PRIMA della firma: dopo di lei non si tocca più nulla).
+touch "$APP"
+
 # Firma ad-hoc (nessun account sviluppatore necessario), eseguita SEMPRE sul bundle .app finale. Nessuna sandbox:
 # non si applica entitlement. Va fatta DOPO aver inserito icona, Info.plist e risorse, e dopo `lipo` (che invalida la
 # firma del binario): su Apple Silicon un binario senza firma valida viene terminato da macOS all'avvio.
+# È l'ULTIMO passaggio che modifica il bundle: dopo restano solo controlli in sola lettura.
 # Prima si tolgono gli attributi estesi (resource fork, quarantena, ...) che farebbero fallire la firma.
 echo "Firma ad-hoc…"
 xattr -cr "$APP" 2>/dev/null || true
@@ -199,9 +203,6 @@ if codesign --verify --deep --strict "$APP" 2>/dev/null; then
 else
     echo "  ATTENZIONE: la verifica della firma ha segnalato un problema (codesign --verify --deep --strict)."
 fi
-
-# Aggiorna la data del bundle così il Finder rilegge subito l'icona.
-touch "$APP"
 
 echo
 echo "Fatto: $(pwd)/$APP"
