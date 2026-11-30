@@ -408,3 +408,8 @@ Tutte le funzioni della 4.3 sono invariate (formato file compreso). Cambia solo 
 - **`build_app.sh`**: versione `4.4` / build `4.4` (`CFBundleShortVersionString` e `CFBundleVersion`, riletti dal bundle e confrontati); verifica di eseguibile, `AppIcon.icns` e dei file del modello Kevin in `Contents/Resources`; firma `codesign --force --deep --sign -` eseguita SEMPRE sul `.app` finale (dopo `lipo`, che invalida la firma), con un secondo tentativo dopo la pulizia degli attributi estesi e verifica finale `codesign --verify --deep --strict`.
 - **Se macOS si rifiuta ancora di aprire l'app** (app scaricata da GitHub): `xattr -cr ArtNetStage.app` toglie la quarantena. Se si chiude subito, invia il rapporto di crash (Console → Rapporti sui crash → ArtNetStage) o il messaggio di Console: senza di esso la causa non è dimostrabile.
 - **Versione 4.4** (build 4.4): `build_app.sh`, `Info.plist`, `AppInfo` (footer «ArtNet Stage 4.4» e voce Informazioni).
+
+### 4.5 — Pulsante «Test» con macchina del fumo
+- **«Test Luci» → «Test»** (icona `wand.and.rays`); lo stato è `isTestActive`.
+- **Fumo legato solo a «Test»**: fuori dal test ogni emettitore di fumo ha `birthRate = 0` e nessuna particella in scena (il canale DMX «Fumo» non pilota più la visualizzazione). Con «Test» attivo, oltre ai proiettori (fasci al 100%, colori distinti, movimenti fluidi) si accendono la foschia del palco (due emettitori `SCNParticleSystem`) e le eventuali macchine del fumo in patch. Disattivando «Test», `birthRate` torna a 0, le particelle vengono rimosse subito e tornano i valori DMX reali.
+- **Versione 4.5** (build 4.5): `build_app.sh`, `Info.plist`, `AppInfo` (footer «ArtNet Stage 4.5» e Informazioni).
