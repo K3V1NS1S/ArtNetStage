@@ -14,8 +14,8 @@ APP="ArtNetStage.app"
 NAME="ArtNetStage"
 MIN_MACOS="13.0"
 
-APP_VERSION="4.3"       # CFBundleShortVersionString (deve coincidere con AppInfo.version nel codice)
-APP_BUILD="19"           # CFBundleVersion            (deve coincidere con AppInfo.build nel codice)
+APP_VERSION="4.4"       # CFBundleShortVersionString (deve coincidere con AppInfo.version nel codice)
+APP_BUILD="4.4"          # CFBundleVersion            (deve coincidere con AppInfo.build nel codice)
 ICON_SRC="AppIcon.png"  # sorgente dell'icona, nella cartella principale del repository
 ICON_NAME="AppIcon"     # nome del file .icns nel bundle = valore di CFBundleIconFile
 
@@ -157,9 +157,48 @@ for MODEL_FILE in kevin.obj kevin.mtl kevin_texture.png; do
     fi
 done
 
-# Firma ad-hoc (nessun account sviluppatore necessario). Nessuna sandbox: non si applica entitlement.
-# Va fatta DOPO aver inserito icona e Info.plist, altrimenti la firma risulterebbe non valida.
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || echo "(avviso: firma ad-hoc non riuscita, l'app dovrebbe comunque partire)"
+# Verifica del bundle PRIMA della firma: eseguibile, Info.plist, versioni e risorse (icona, modello 3D) al loro posto.
+echo "Verifica bundle…"
+[ -x "$APP/Contents/MacOS/$NAME" ] || { echo "  ERRORE: eseguibile mancante in $APP/Contents/MacOS/$NAME"; exit 1; }
+BUNDLE_SHORT="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
+BUNDLE_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")"
+echo "  CFBundleShortVersionString = $BUNDLE_SHORT   ·   CFBundleVersion = $BUNDLE_BUILD"
+if [ "$BUNDLE_SHORT" != "$APP_VERSION" ] || [ "$BUNDLE_BUILD" != "$APP_BUILD" ]; then
+    echo "  ERRORE: le versioni nell'Info.plist del bundle non coincidono con $APP_VERSION / $APP_BUILD."
+    exit 1
+fi
+if [ "$ICON_OK" = "1" ] && [ ! -f "$APP/Contents/Resources/$ICON_NAME.icns" ]; then
+    echo "  ERRORE: $ICON_NAME.icns non è stato copiato in Contents/Resources."
+    exit 1
+fi
+for MODEL_FILE in kevin.obj kevin.mtl kevin_texture.png; do
+    if [ -f "$APP/Contents/Resources/$MODEL_FILE" ]; then
+        echo "  Contents/Resources/$MODEL_FILE ✓"
+    else
+        echo "  ATTENZIONE: Contents/Resources/$MODEL_FILE assente."
+    fi
+done
+
+# Firma ad-hoc (nessun account sviluppatore necessario), eseguita SEMPRE sul bundle .app finale. Nessuna sandbox:
+# non si applica entitlement. Va fatta DOPO aver inserito icona, Info.plist e risorse, e dopo `lipo` (che invalida la
+# firma del binario): su Apple Silicon un binario senza firma valida viene terminato da macOS all'avvio.
+# Prima si tolgono gli attributi estesi (resource fork, quarantena, ...) che farebbero fallire la firma.
+echo "Firma ad-hoc…"
+xattr -cr "$APP" 2>/dev/null || true
+if ! codesign --force --deep --sign - "$APP"; then
+    echo "  Prima firma non riuscita: riprovo dopo aver ripulito il bundle…"
+    xattr -cr "$APP" 2>/dev/null || true
+    find "$APP" -name '.DS_Store' -delete 2>/dev/null || true
+    codesign --force --deep --sign - "$APP" || {
+        echo "ERRORE: codesign --force --deep --sign - non è riuscito. L'app potrebbe non aprirsi."
+        exit 1
+    }
+fi
+if codesign --verify --deep --strict "$APP" 2>/dev/null; then
+    echo "  Firma ad-hoc verificata ✓"
+else
+    echo "  ATTENZIONE: la verifica della firma ha segnalato un problema (codesign --verify --deep --strict)."
+fi
 
 # Aggiorna la data del bundle così il Finder rilegge subito l'icona.
 touch "$APP"
