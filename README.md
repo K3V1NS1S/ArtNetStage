@@ -449,3 +449,11 @@ Nessuna funzione della 4.7 è stata tolta: spot di servizio con ombre, Luminosit
 - **Barra Spaziatrice** = Play / Pausa della traccia nella finestra QLab, solo quando il focus non è in un campo di testo (`TextField`, `TextEditor`, rinomina marker, suggerimenti, teleprompter): lì lo spazio si scrive normalmente.
 - **Riquadro vuoto della waveform**: icona e scritta «Drag and drop» (mp3 · wav · m4a · aiff); il drop vale sull'intero riquadro.
 - **Versione 4.10** (build 4.10): `build_app.sh`, `Info.plist`, `AppInfo` (footer «ArtNet Stage 4.10», launcher e Informazioni).
+- **Seek solo dalla barra dei secondi**: click, pizzico o rotella sul corpo della waveform non toccano mai l'audio; la testina si sposta (e l'audio salta, al rilascio) solo cliccando o trascinando il righello in alto. Il corpo della waveform serve solo a zoom, scorrimento e marker.
+- **Nessuno scorrimento automatico**: la vista non segue più la testina durante la riproduzione. Il pulsante «Centra playhead» riporta la vista sulla testina una volta, su richiesta.
+
+### 4.11 — Righello separato, righello più alto, Luminosità animata
+- **Waveform in due viste**: `TimeRulerView` (righello dei secondi) e `WaveformBodyView` (corpo), impilate in un `VStack(spacing: 0)` con `contentShape` e gesti propri. Il seek (`DragGesture(minimumDistance: 0)` → `scrub` durante il trascinamento, `seek` al rilascio) è solo nel righello. Il corpo non ha più gesti di seek, né di trascinamento della testina: ha solo un tap per aggiungere marker (modalità marker) o deselezionare. Zoom e scorrimento (rotella, trackpad, pizzico, slider) cambiano solo `zoom` e `start`, mai il player.
+- **Righello a 28 pt**: sfondo contrastato, tacche maggiori e minori, etichette più grandi, cursore a freccia sulla testina, cursore «mano» al passaggio. I marker partono sotto il righello, che resta sempre cliccabile.
+- **Luminosità**: apertura e chiusura con `.animation(.spring(response: 0.24, dampingFraction: 0.82), value: isBrightnessExpanded)` e transizione `.opacity` + `.scale(0.96, anchor: .bottomLeading)`, dichiarate sul solo pannello (il contenitore della viewport azzera le animazioni ereditate, quindi la `SCNView` non viene mai animata).
+- **Versione 4.11** (build 4.11): `build_app.sh`, `Info.plist`, `AppInfo` (footer «ArtNet Stage 4.11», launcher e Informazioni).
